@@ -193,7 +193,7 @@ export function Cena() {
         <div className="desfecho">
           <h2>Agora é a sua vez</h2>
           <div>
-            <p>{ingredienteIds.length} ingredientes, a ordem que você quiser e o preço somando na tela.</p>
+            <p>{ingredienteIds.length} ingredientes, cinco pães e o preço somando na tela.</p>
             <Link className="botao mt-6 bg-fogo text-escuro hover:bg-[#ff8a42] max-md:mt-3.5 max-md:w-full" href="/monte">Monte o seu</Link>
           </div>
         </div>

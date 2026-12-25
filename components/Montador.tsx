@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { extras, grupos, ingrediente, ingredienteIds, niveisFogo, paes, paoIds, type IngredienteId, type PaoId } from '@/lib/dados';
 import { resumoPedido } from '@/lib/loja';
-import { barreira, fogoDe, maximoDe, reais } from '@/lib/pilha';
+import { arrumar, barreira, fogoDe, maximoDe, reais } from '@/lib/pilha';
 import { Bancada, TOQUE, type Peca } from './Bancada';
 import { Faiscas } from './Faiscas';
 
@@ -15,14 +15,16 @@ export function Montador() {
   const [pecas, setPecas] = useState<Peca[]>([]);
   const [aberta, setAberta] = useState(true);
   const [quedas, setQuedas] = useState(0);
-  const [aviso, setAviso] = useState('Comece pelo pão. Depois toque nos ingredientes e eles caem no burger, na ordem que você quiser.');
+  const [entrando, setEntrando] = useState<number | null>(null);
+  const [aviso, setAviso] = useState('Comece pelo pão. Depois toque nos ingredientes, em qualquer ordem: cada um cai na camada certa.');
   const [qtd, setQtd] = useState<Record<string, number>>({});
   const serie = useRef(0);
   const calor = useRef(0.1);
 
-  const recheio = useMemo(() => pecas.map((p) => p.id), [pecas]);
+  const recheio = useMemo(() => pecas.map((p) => p.id), [pecas]); // na ordem dos toques
+  const camadas = useMemo(() => arrumar(pecas), [pecas]); // na ordem do burger
   const fogo = fogoDe(recheio);
-  const { total, link } = resumoPedido(pao, recheio, qtd);
+  const { total, link } = resumoPedido(pao, camadas.map((p) => p.id), qtd);
   const contar = (id: IngredienteId) => recheio.filter((x) => x === id).length;
 
   // faíscas: um fogo de base pela pimenta e um estouro a cada toque na bancada
@@ -34,6 +36,12 @@ export function Montador() {
     const b = setTimeout(() => { calor.current = base; }, TOQUE + 180);
     return () => { clearTimeout(a); clearTimeout(b); calor.current = base; };
   }, [quedas]); // eslint-disable-line
+
+  useEffect(() => {
+    if (entrando === null) return;
+    const t = setTimeout(() => setEntrando(null), TOQUE + 40);
+    return () => clearTimeout(t);
+  }, [entrando]);
 
   // sem recheio a tampa nunca encosta na base; com recheio ela espera o próximo e depois fecha
   useEffect(() => {
@@ -59,7 +67,9 @@ export function Montador() {
     const cheio = barreira(recheio, id);
     if (cheio) return setAviso(cheio);
     const n = contar(id) + 1;
-    setPecas([...pecas, { chave: serie.current++, id }]);
+    const chave = serie.current++;
+    setPecas([...pecas, { chave, id }]);
+    setEntrando(chave);
     setAberta(true);
     setQuedas((v) => v + 1);
     setAviso(n > 1 ? `${x.nome} em ${DOSE[n] ?? 'dose extra'}.` : `${x.nome} no burger.`);
@@ -77,7 +87,7 @@ export function Montador() {
     <main id="conteudo" className="grid grid-cols-2 bg-painel max-md:block">
       <section aria-label="Seu burger" className="sticky top-0 z-10 h-svh overflow-hidden bg-fundo max-md:h-[54svh]">
         <Faiscas calor={calor} />
-        <Bancada pao={pao} pecas={pecas} aberta={aberta} quedas={quedas} />
+        <Bancada pao={pao} pecas={camadas} entrando={entrando} aberta={aberta} quedas={quedas} />
         <div className="absolute inset-x-margem bottom-7 flex items-end justify-between gap-4 max-lg:flex-col max-lg:items-stretch max-lg:gap-3 max-md:bottom-2.5 max-md:gap-1">
           <div className="max-md:flex max-md:items-baseline max-md:justify-between">
             <p className="font-titulo text-[clamp(2.5rem,1.6rem+3vw,4.5rem)] leading-none font-black tabular-nums">{reais(total)}</p>

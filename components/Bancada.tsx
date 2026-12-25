@@ -12,18 +12,21 @@ const QUEDA = 0.62; // duração da queda com o amasso; o toque é aos 62%
 /** Do clique até o ingrediente encostar, em ms. */
 export const TOQUE = QUEDA * 0.62 * 1000;
 const VAO = 0.5; // altura da tampa aberta, em larguras de pão
+const ERGUE = 0.46; // quanto sobem as camadas acima da que está entrando
 const VAO_VAZIO = 0.7; // sem recheio, os dois pães ficam bem separados
 
 interface Props {
   pao: PaoId | null;
   pecas: readonly Peca[];
+  /** chave da peça que está caindo: tudo acima dela se levanta para ela entrar */
+  entrando: number | null;
   /** tampa suspensa, à espera do próximo ingrediente */
   aberta: boolean;
   /** muda a cada coisa que cai na bancada */
   quedas: number;
 }
 
-export function Bancada({ pao, pecas, aberta, quedas }: Props) {
+export function Bancada({ pao, pecas, entrando, aberta, quedas }: Props) {
   const area = useRef<HTMLDivElement>(null);
   const [pilha, animar] = useAnimate<HTMLDivElement>();
   const [caixa, setCaixa] = useState({ w: 0, h: 0 });
@@ -52,6 +55,7 @@ export function Bancada({ pao, pecas, aberta, quedas }: Props) {
   const escala = U ? Math.min(1, caixa.h / ((altura + vao) * U)) : 1;
   const alto = caixa.h / escala + U * 0.7; // começa a cair de fora da tela
   const nomes = recheio.map((id) => ingrediente(id).nome.toLowerCase()).join(', ');
+  const lugarNovo = entrando === null ? -1 : pecas.findIndex((p) => p.chave === entrando) + 1 || -1;
   const chaves = [`base-${pao}`, ...pecas.map((p) => p.chave), `topo-${pao}`];
 
   return (
@@ -65,10 +69,10 @@ export function Bancada({ pao, pecas, aberta, quedas }: Props) {
             <AnimatePresence>
               {pao && camadas.map((c, i) => {
                 const tampa = i === camadas.length - 1;
-                const sobe = tampa ? vao : 0;
+                const sobe = tampa ? vao : lugarNovo > 0 && i > lugarNovo ? ERGUE : 0;
                 const x = (c.x - c.largura / 2) * U;
                 const em = (y: number, giro = 0) => `translate(${x.toFixed(1)}px, ${(-y * U).toFixed(1)}px) rotate(${giro}deg)`;
-                const lugar = em(c.base + sobe, sobe ? -5 : 0);
+                const lugar = em(c.base + sobe, tampa && sobe ? -5 : 0);
                 const troca = i === 0 && recheio.length > 0; // trocar a base com o burger em cima: só aparece
                 return (
                   <motion.div
@@ -81,7 +85,7 @@ export function Bancada({ pao, pecas, aberta, quedas }: Props) {
                     transition={reduz ? { duration: 0 } : tampa && !aberta ? { duration: 0.3, ease: PESO } : { type: 'spring', duration: 0.42, bounce: 0.18 }}
                   >
                     <Cai de={troca || reduz ? 0 : alto} giro={i % 2 ? -14 : 12} atraso={tampa ? 0.14 : 0}>
-                      <img src={`/img/${c.id}.webp`} alt="" draggable={false} className={`size-full max-w-none select-none ${c.espelho ? '-scale-x-100' : ''} ${sobe ? 'flutua' : ''}`} />
+                      <img src={`/img/${c.id}.webp`} alt="" draggable={false} className={`size-full max-w-none select-none ${c.espelho ? '-scale-x-100' : ''} ${tampa && sobe ? 'flutua' : ''}`} />
                     </Cai>
                   </motion.div>
                 );

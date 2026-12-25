@@ -6,7 +6,7 @@ import { Horarios, Situacao } from './Situacao';
 const numeros = [
   { n: '180 g', t: 'De carne em cada burger', d: 'Blend de acém e peito, moído no dia, só com sal e pimenta.' },
   { n: '15 min', t: 'Da chapa até a mesa', d: 'A carne só vai ao fogo depois que o seu pedido chega.' },
-  { n: String(ingredienteIds.length), t: 'Ingredientes para combinar', d: 'Da proteína à pimenta, na ordem que você quiser.' },
+  { n: String(ingredienteIds.length), t: 'Ingredientes para combinar', d: 'Da proteína à pimenta, cada um na camada certa.' },
   { n: `${noitesAbertas} noites`, t: 'Por semana de chapa acesa', d: 'No salão, para retirar no balcão ou com entrega.' },
 ];
 
