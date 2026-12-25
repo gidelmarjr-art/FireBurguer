@@ -16,7 +16,7 @@ export function Montador() {
   const [aberta, setAberta] = useState(true);
   const [quedas, setQuedas] = useState(0);
   const [entrando, setEntrando] = useState<number | null>(null);
-  const [aviso, setAviso] = useState('Comece pelo pão. Depois toque nos ingredientes, em qualquer ordem: cada um cai na camada certa.');
+  const [aviso, setAviso] = useState('Comece pelo pão. Depois toque nos ingredientes, em qualquer ordem: cada um cai na camada certa. Para retirar, use o botão de menos.');
   const [qtd, setQtd] = useState<Record<string, number>>({});
   const serie = useRef(0);
   const calor = useRef(0.1);
@@ -110,12 +110,15 @@ export function Montador() {
           <h2 id="t-paes" className="text-h3">Pão</h2>
           <ul className="mt-3.5 grid grid-cols-[repeat(auto-fill,minmax(106px,1fr))] gap-2">
             {paoIds.map((id) => (
-              <li key={id} className={`rounded-[20px] transition-colors duration-200 ${id === pao ? 'foco-claro bg-fogo text-escuro' : 'bg-painel2 hover:bg-[#3a2920]'}`}>
+              <li key={id} className={`relative rounded-[20px] transition-colors duration-200 ${id === pao ? 'foco-claro bg-fogo text-escuro' : 'bg-painel2 hover:bg-[#3a2920]'}`}>
                 <button type="button" aria-pressed={id === pao} onClick={() => escolher(id)} className="flex size-full flex-col rounded-[20px] p-3.5 text-left transition-transform duration-150 ease-saida active:scale-[.97]">
                   <img src={`/img/icone-pao-${id}.webp`} alt="" width={200} height={120} className="mb-2.5 h-18 w-full object-contain" />
                   <strong className="leading-tight font-semibold">{paes[id].nome}</strong>
-                  <span className="mt-0.5 text-peq">{reais(paes[id].preco)}</span>
+                  <span className={`mt-0.5 min-h-10 text-peq ${id === pao && !recheio.length ? 'invisible' : ''}`}>{reais(paes[id].preco)}</span>
                 </button>
+                {id === pao && !recheio.length && (
+                  <button type="button" onClick={limpar} aria-label={`Tirar ${paes[id].nome}`} className="absolute inset-x-2 bottom-2 min-h-11 rounded-full bg-escuro text-peq font-semibold text-tinta transition-transform duration-150 ease-saida active:scale-[.97]">Tirar</button>
+                )}
               </li>
             ))}
           </ul>
@@ -174,11 +177,34 @@ function Ficha({ id, n, parada, por, tirar }: { id: IngredienteId; n: number; pa
       <button type="button" onClick={por} aria-disabled={parada} aria-label={`Pôr ${x.nome}, ${reais(x.preco)}${n ? `. No burger: ${n} de ${max}` : ''}`} className="flex size-full flex-col rounded-[20px] p-3.5 text-left transition-transform duration-150 ease-saida active:scale-[.97] aria-disabled:cursor-not-allowed aria-disabled:active:scale-100">
         <img src={`/img/icone-${id}.webp`} alt="" width={200} height={100} loading="lazy" className={`mt-4 mb-2 h-18 w-full object-contain transition-opacity duration-200 ${parada && !n ? 'opacity-35' : ''}`} />
         <strong className="leading-tight font-semibold">{x.nome}</strong>
-        <span className="mt-0.5 text-peq">{reais(x.preco)}</span>
+        <span className={`mt-0.5 min-h-10 text-peq ${n ? 'invisible' : ''}`}>{reais(x.preco)}</span>
       </button>
-      {n > 0 && <span aria-hidden="true" className="absolute top-2.5 right-3.5 text-peq font-semibold tabular-nums">{n} de {max}</span>}
-      {n > 0 && <button type="button" onClick={tirar} aria-label={`Tirar ${x.nome}`} className="absolute right-1 bottom-1 size-11 text-2xl leading-none">−</button>}
+      {n > 0 && (
+        <>
+          <span aria-hidden="true" className="absolute top-2.5 right-3.5 text-peq font-semibold tabular-nums">{reais(x.preco)}</span>
+          <div className="absolute inset-x-2 bottom-2 flex items-center justify-between rounded-full bg-escuro text-tinta">
+            <button type="button" aria-label={`Tirar ${x.nome}`} className={PASSO}
+              onClick={(e) => {
+                // na última porção este botão some: o foco volta para o cartão
+                if (n === 1) e.currentTarget.closest('li')?.querySelector('button')?.focus({ preventScroll: true });
+                tirar();
+              }}><Sinal /></button>
+            <span aria-hidden="true" className="text-peq font-semibold whitespace-nowrap tabular-nums">{n} de {max}</span>
+            <button type="button" aria-label={`Pôr mais ${x.nome}`} aria-disabled={parada} className={`${PASSO} aria-disabled:opacity-35`} onClick={por}><Sinal mais /></button>
+          </div>
+        </>
+      )}
     </li>
+  );
+}
+
+const PASSO = 'grid size-11 shrink-0 place-items-center rounded-full transition-transform duration-150 ease-saida active:scale-90';
+
+function Sinal({ mais }: { mais?: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" className="size-5" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden="true">
+      <path d={mais ? 'M5 12h14M12 5v14' : 'M5 12h14'} />
+    </svg>
   );
 }
 
