@@ -53,47 +53,41 @@
   .botao:active { transform: scale(0.97); }
 
   /* ---------- Cena de abertura: a posição de cada camada vem de components/Cena.tsx ---------- */
-  .cena { position: relative; height: 780vh; }
-  .palco { position: sticky; top: 0; height: 100svh; overflow: hidden; }
-  .cena-pilha { position: absolute; left: 50%; bottom: 0; width: 0; height: 0; opacity: 0; transition: opacity 500ms var(--ease-saida); }
+  .cena { position: relative; height: 300vh; }
+  .palco { position: sticky; top: 0; height: 100svh; overflow: hidden; background: var(--color-fundo); /* o fogo se mistura com este fundo */ }
+  .cena-pilha { position: absolute; left: 50%; bottom: 0; z-index: 1; width: 0; height: 0; opacity: 0; }
   .cena-pilha.pronta { opacity: 1; }
   .cena-pilha img { position: absolute; left: 0; bottom: 0; max-width: none; will-change: transform; user-select: none; }
-  .cena h1 { position: absolute; inset: 0; z-index: 1; pointer-events: none; font-size: min(10.6vw, 21vh); line-height: 0.9; }
-  .cena h1 span { position: absolute; top: 50%; margin-top: -0.5em; white-space: nowrap; will-change: transform; }
+  .cena-fogo { position: absolute; bottom: 0; left: 50%; width: max(100%, 1100px); height: auto; max-width: none; mix-blend-mode: screen; visibility: hidden; pointer-events: none; }
+  .cena h1 { position: absolute; inset: 0; pointer-events: none; font-size: min(10.6vw, 21vh); line-height: 0.9; }
+  .cena h1 span { position: absolute; top: 50%; margin-top: -0.5em; white-space: nowrap; opacity: 0; will-change: transform; }
   .cena .esq { left: var(--spacing-margem); }
   .cena .dir { right: var(--spacing-margem); }
-  .abertura { position: absolute; inset: auto var(--spacing-margem) 40px; display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; }
+  .abertura { position: absolute; inset: auto var(--spacing-margem) 40px; z-index: 2; display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; }
   .abertura > p { max-width: 21rem; }
-  .notas > li, .desfecho { position: absolute; inset: 0 var(--spacing-margem); display: grid; grid-template-columns: 1fr minmax(38vw, 64vh) 1fr; align-items: center; opacity: 0; visibility: hidden; pointer-events: none; }
-  .notas h2 { font-size: clamp(3.5rem, 7.6vw, 9rem); }
+  .desfecho { position: absolute; inset: 0 var(--spacing-margem); z-index: 2; display: grid; grid-template-columns: 1fr minmax(38vw, 64vh) 1fr; align-items: center; opacity: 0; visibility: hidden; pointer-events: none; }
   .desfecho h2 { font-size: clamp(3rem, 5.6vw, 7rem); }
-  .notas p, .desfecho > div { grid-column: 3; justify-self: end; max-width: 20rem; font-size: 1.25rem; line-height: 1.4; }
+  .desfecho > div { grid-column: 3; justify-self: end; max-width: 20rem; font-size: 1.25rem; line-height: 1.4; }
   .desfecho.ativo { pointer-events: auto; }
 
   @media (max-width: 900px) {
-    .cena { height: 680vh; }
+    .cena { height: 260vh; }
     .cena h1 { font-size: 13.6vw; inset: 88px 0 auto; height: 1em; }
     .cena h1 span { top: 0; margin: 0; }
     .abertura { flex-direction: column; align-items: stretch; gap: 16px; bottom: 20px; }
     .abertura > p { max-width: none; font-size: 1rem; line-height: 1.4; }
-    .notas > li, .desfecho { inset: auto var(--spacing-margem) 28px; display: block; min-height: 178px; }
-    .notas h2 { font-size: 17vw; }
+    .desfecho { inset: auto var(--spacing-margem) 28px; display: block; min-height: 178px; }
     .desfecho h2 { font-size: 13vw; }
-    .notas p, .desfecho > div { justify-self: start; margin-top: 10px; max-width: 26rem; font-size: 1.0625rem; }
+    .desfecho > div { justify-self: start; margin-top: 10px; max-width: 26rem; font-size: 1.0625rem; }
   }
   @media (max-width: 900px) and (max-height: 640px) { .abertura > p { display: none; } }
 
   @media (prefers-reduced-motion: reduce) {
     .cena { height: auto; }
-    .palco { position: relative; height: auto; min-height: 100svh; }
-    .cena h1 { height: 100svh; }
-    .notas { position: relative; padding: calc(100svh + 24px) var(--spacing-margem) 64px; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 36px var(--spacing-margem); }
-    .notas > li { position: static; display: block; opacity: 1; visibility: visible; min-height: 0; }
-    .notas h2 { font-size: 3rem; }
-    .notas p { margin-top: 8px; font-size: 1.0625rem; }
-    .abertura { bottom: auto; top: calc(100svh - 32px); transform: translateY(-100%); }
-    .cena-pilha { bottom: auto; top: 100svh; }
+    .palco { position: relative; }
+    .cena h1 span { opacity: 1; }
     .desfecho { display: none; }
+    .entra, .cai { transform: none !important; }
   }
 
   /* ---------- Faixas corridas ---------- */

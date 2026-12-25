@@ -27,7 +27,7 @@ export function Faiscas({ calor }: { calor: RefObject<number> }) {
       antes = t;
       sobra += dt * (3 + calor.current * 60);
       for (; sobra > 1; sobra--) {
-        if (vivas.length < 160) {
+        if (vivas.length < 280) {
           vivas.push({
             x: L * (0.1 + Math.random() * 0.8), y: A + 6, v: 70 + Math.random() * 190, f: Math.random() * 6.3,
             r: 0.7 + Math.random() * 1.7, t: 0, d: 2 + Math.random() * 2.6, c: CORES[Math.floor(Math.random() * 3)] ?? CORES[0],

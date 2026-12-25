@@ -16,16 +16,16 @@ export const horarios: Record<number, Faixa> = {
   0: [18, 23], 1: null, 2: [18, 23], 3: [18, 23], 4: [18, 23], 5: [18, 24], 6: [18, 24],
 };
 
-/** Pão brioche e montagem. */
-export const precoBase = 14;
-
 export type Grupo = 'proteina' | 'quente' | 'fresco' | 'fogo';
-export const grupos: readonly { id: Grupo; nome: string }[] = [
-  { id: 'proteina', nome: 'Proteína' },
-  { id: 'quente', nome: 'Da chapa' },
-  { id: 'fresco', nome: 'Fresco' },
-  { id: 'fogo', nome: 'Com fogo' },
+/** `limite`: quantas porções do grupo cabem em um burger. */
+export const grupos: readonly { id: Grupo; nome: string; limite: number }[] = [
+  { id: 'proteina', nome: 'Proteína', limite: 3 },
+  { id: 'quente', nome: 'Da chapa', limite: 4 },
+  { id: 'fresco', nome: 'Fresco', limite: 5 },
+  { id: 'fogo', nome: 'Com fogo', limite: 3 },
 ];
+/** Porções do mesmo ingrediente, quando ele não define o próprio `max`. */
+export const maximoPadrao = 2;
 
 /** Medidas da camada, em frações da largura do pão. */
 export interface Medida {
@@ -42,18 +42,33 @@ export interface Ingrediente extends Medida {
   grupo: Grupo;
   preco: number;
   fogo?: number;
+  /** porções deste ingrediente em um burger */
+  max?: number;
 }
 
-export const pao: Record<'pao-base' | 'pao-topo', Medida> = {
-  'pao-base': { largura: 1, razao: 0.4454, espessura: 0.155, sobra: 0 },
-  'pao-topo': { largura: 1.05, razao: 0.4781, espessura: 0.42, sobra: 0.05 },
-};
+export interface Pao {
+  nome: string;
+  /** já inclui a montagem */
+  preco: number;
+  base: Medida;
+  topo: Medida;
+}
+/* As fotos de cada pão são pao-<id>-base.webp, pao-<id>-topo.webp e icone-pao-<id>.webp. */
+export const paes = {
+  brioche: { nome: 'Brioche', preco: 14, base: { largura: 1, razao: 0.4454, espessura: 0.155, sobra: 0 }, topo: { largura: 1.05, razao: 0.4781, espessura: 0.42, sobra: 0.05 } },
+  australiano: { nome: 'Australiano', preco: 16, base: { largura: 1, razao: 0.5, espessura: 0.155, sobra: 0 }, topo: { largura: 1.05, razao: 0.57, espessura: 0.5, sobra: 0.05 } },
+  carvao: { nome: 'Pão preto', preco: 16, base: { largura: 1, razao: 0.5, espessura: 0.155, sobra: 0 }, topo: { largura: 1.05, razao: 0.57, espessura: 0.5, sobra: 0.05 } },
+  batatinha: { nome: 'Pão de batata', preco: 15, base: { largura: 1, razao: 0.47, espessura: 0.155, sobra: 0 }, topo: { largura: 1.05, razao: 0.55, espessura: 0.48, sobra: 0.05 } },
+  parmesao: { nome: 'Crosta de parmesão', preco: 18, base: { largura: 1, razao: 0.47, espessura: 0.155, sobra: 0 }, topo: { largura: 1.05, razao: 0.55, espessura: 0.48, sobra: 0.05 } },
+} as const satisfies Record<string, Pao>;
+export type PaoId = keyof typeof paes;
+export const paoIds = Object.keys(paes) as PaoId[];
 
 export const ingredientes = {
-  carne: { nome: 'Carne na brasa', grupo: 'proteina', preco: 12, largura: 1.02, razao: 0.521, espessura: 0.2, sobra: 0.01 },
-  frango: { nome: 'Frango crocante', grupo: 'proteina', preco: 11, largura: 1.06, razao: 0.5124, espessura: 0.2, sobra: 0.02 },
-  'grao-de-bico': { nome: 'Grão-de-bico', grupo: 'proteina', preco: 11, largura: 1.02, razao: 0.4876, espessura: 0.19, sobra: 0.01 },
-  cheddar: { nome: 'Cheddar', grupo: 'quente', preco: 4, largura: 1.07, razao: 0.4976, espessura: 0.03, sobra: 0.175 },
+  carne: { nome: 'Carne na brasa', grupo: 'proteina', preco: 12, max: 3, largura: 1.02, razao: 0.521, espessura: 0.2, sobra: 0.01 },
+  frango: { nome: 'Frango crocante', grupo: 'proteina', preco: 11, max: 3, largura: 1.06, razao: 0.5124, espessura: 0.2, sobra: 0.02 },
+  'grao-de-bico': { nome: 'Grão-de-bico', grupo: 'proteina', preco: 11, max: 3, largura: 1.02, razao: 0.4876, espessura: 0.19, sobra: 0.01 },
+  cheddar: { nome: 'Cheddar', grupo: 'quente', preco: 4, max: 3, largura: 1.07, razao: 0.4976, espessura: 0.03, sobra: 0.175 },
   bacon: { nome: 'Bacon', grupo: 'quente', preco: 6, largura: 1.08, razao: 0.4773, espessura: 0.055, sobra: 0.075 },
   ovo: { nome: 'Ovo', grupo: 'quente', preco: 3, largura: 1.08, razao: 0.4493, espessura: 0.045, sobra: 0.075 },
   'cebola-caramelizada': { nome: 'Cebola caramelizada', grupo: 'quente', preco: 4, largura: 1.03, razao: 0.4467, espessura: 0.08, sobra: 0.035 },
@@ -75,7 +90,7 @@ export interface Burger {
   id: string;
   nome: string;
   frase: string;
-  /** de baixo para cima; o preço é a soma dos ingredientes */
+  /** de baixo para cima, sempre no brioche; o preço é a soma do pão com os ingredientes */
   recheio: readonly IngredienteId[];
   /** cor da seção de favoritos quando ele está no centro */
   fundo: string;
@@ -99,16 +114,8 @@ export const extras: readonly Extra[] = [
   { id: 'milkshake', nome: 'Milk-shake', frase: 'Chocolate batido com sorvete, 350 ml.', preco: 21, w: 214, h: 493 },
 ];
 
-/** Textos da cena de abertura, um por camada, de baixo para cima. */
-export const cena: readonly { id: IngredienteId | keyof typeof pao; nome: string; texto: string }[] = [
-  { id: 'pao-base', nome: 'Pão', texto: 'Brioche selado na manteiga até a borda ficar crocante. É ele que segura todo o resto.' },
-  { id: 'carne', nome: 'Carne', texto: '180 g prensados na chapa bem quente, para criar crosta por fora e manter o suco dentro.' },
-  { id: 'cheddar', nome: 'Cheddar', texto: 'Entra com a carne ainda no fogo e derrete até escorrer pela lateral.' },
-  { id: 'bacon', nome: 'Bacon', texto: 'Três fatias na mesma chapa da carne. Saem quando estalam.' },
-  { id: 'tomate', nome: 'Tomate', texto: 'Cortado grosso na hora do pedido. Traz o frescor que o bacon pede.' },
-  { id: 'alface', nome: 'Alface', texto: 'Folha inteira, gelada e bem seca, por cima do que está quente.' },
-  { id: 'pao-topo', nome: 'Brioche', texto: 'A tampa com gergelim fecha o burger, e ele sai direto para a sua mão.' },
-];
+/** Recheio do burger da abertura, de baixo para cima. */
+export const recheioAbertura: readonly IngredienteId[] = ['carne', 'cheddar', 'bacon', 'tomate', 'alface'];
 
 export const faixa = ['Carne moída no dia', 'Pão brioche', 'Fogo alto', 'Montado na hora', 'Salão, retirada e entrega'] as const;
 
@@ -134,7 +141,7 @@ export const avaliacoes: readonly Avaliacao[] = [
 ];
 
 export const duvidas: readonly { p: string; r: string }[] = [
-  { p: 'Como faço o pedido?', r: 'Escolha um favorito ou monte o seu, some os acompanhamentos e toque em “Pedir no WhatsApp”. A mensagem já vai escrita com tudo o que você escolheu.' },
+  { p: 'Como faço o pedido?', r: 'Peça um favorito direto pelo botão dele ou monte o seu: escolha o pão, os ingredientes, some os acompanhamentos e toque em “Pedir no WhatsApp”. A mensagem já vai escrita com tudo o que você escolheu.' },
   { p: 'Vocês entregam?', r: 'Sim, no horário de funcionamento. A taxa depende do bairro e é confirmada na conversa, antes de o pedido ir para a chapa.' },
   { p: 'Quanto tempo demora?', r: 'Na casa, de 15 a 20 minutos. Para entrega, some o trajeto até você.' },
   { p: 'Quais são as formas de pagamento?', r: 'Pix, cartão e dinheiro, no salão ou na entrega. Avise na mensagem se precisar de troco.' },

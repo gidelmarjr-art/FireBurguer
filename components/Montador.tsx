@@ -1,35 +1,67 @@
 'use client';
-import { AnimatePresence, motion, useAnimate, useReducedMotion } from 'motion/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { extras, grupos, ingrediente, ingredienteIds, niveisFogo, type IngredienteId } from '@/lib/dados';
+import { extras, grupos, ingrediente, ingredienteIds, niveisFogo, paes, paoIds, type IngredienteId, type PaoId } from '@/lib/dados';
 import { resumoPedido } from '@/lib/loja';
-import { empilhar, fogoDe, precoDe, reais } from '@/lib/pilha';
+import { barreira, fogoDe, maximoDe, reais } from '@/lib/pilha';
+import { Bancada, TOQUE, type Peca } from './Bancada';
 import { Faiscas } from './Faiscas';
 
-const MAXIMO = 10;
 const DOSE = ['', '', 'dose dupla', 'dose tripla'];
-interface Peca { chave: number; id: IngredienteId }
+/** Sem novidade por este tempo, a tampa desce e fecha o burger. */
+const ESPERA = 1300;
 
-export function Montador({ inicial, nome }: { inicial: readonly IngredienteId[]; nome?: string }) {
-  const [pecas, setPecas] = useState<Peca[]>(() => inicial.map((id, chave) => ({ chave, id })));
-  const [aviso, setAviso] = useState(nome ? `${nome} na bancada. Mude o que quiser ou peça assim mesmo.` : 'Toque em um ingrediente e ele entra embaixo da tampa. Toque de novo para dobrar.');
+export function Montador() {
+  const [pao, setPao] = useState<PaoId | null>(null);
+  const [pecas, setPecas] = useState<Peca[]>([]);
+  const [aberta, setAberta] = useState(true);
+  const [quedas, setQuedas] = useState(0);
+  const [aviso, setAviso] = useState('Comece pelo pão. Depois toque nos ingredientes e eles caem no burger, na ordem que você quiser.');
   const [qtd, setQtd] = useState<Record<string, number>>({});
-  const [subiu, setSubiu] = useState(0); // conta as entradas, para abrir a tampa
-  const serie = useRef(inicial.length);
+  const serie = useRef(0);
   const calor = useRef(0.1);
 
   const recheio = useMemo(() => pecas.map((p) => p.id), [pecas]);
   const fogo = fogoDe(recheio);
-  const { total, link } = resumoPedido(recheio, qtd);
+  const { total, link } = resumoPedido(pao, recheio, qtd);
   const contar = (id: IngredienteId) => recheio.filter((x) => x === id).length;
-  useEffect(() => { calor.current = 0.1 + fogo * 0.18; }, [fogo]);
 
+  // faíscas: um fogo de base pela pimenta e um estouro a cada toque na bancada
+  useEffect(() => { calor.current = 0.1 + fogo * 0.18; }, [fogo]);
+  useEffect(() => {
+    if (!quedas) return;
+    const base = 0.1 + fogo * 0.18;
+    const a = setTimeout(() => { calor.current = 4; }, TOQUE);
+    const b = setTimeout(() => { calor.current = base; }, TOQUE + 180);
+    return () => { clearTimeout(a); clearTimeout(b); calor.current = base; };
+  }, [quedas]); // eslint-disable-line
+
+  // sem recheio a tampa nunca encosta na base; com recheio ela espera o próximo e depois fecha
+  useEffect(() => {
+    if (!recheio.length) { setAberta(true); return; }
+    const t = setTimeout(() => setAberta(false), ESPERA);
+    return () => clearTimeout(t);
+  }, [recheio, pao]);
+
+  const escolher = (id: PaoId) => {
+    if (id === pao) return;
+    setPao(id);
+    setAberta(true);
+    setQuedas((v) => v + 1);
+    setAviso(recheio.length ? `Pão trocado: ${paes[id].nome}.` : `${paes[id].nome} na bancada. Agora o recheio.`);
+  };
   const por = (id: IngredienteId) => {
     const x = ingrediente(id);
-    if (pecas.length >= MAXIMO) return setAviso(`Dez camadas é o limite da casa. Tire uma para pôr ${x.nome.toLowerCase()}.`);
+    if (!pao) {
+      setAviso(`Escolha o pão primeiro, para ${x.nome.toLowerCase()} ter onde cair.`);
+      document.getElementById('paes')?.scrollIntoView({ block: 'center' });
+      return;
+    }
+    const cheio = barreira(recheio, id);
+    if (cheio) return setAviso(cheio);
     const n = contar(id) + 1;
     setPecas([...pecas, { chave: serie.current++, id }]);
-    setSubiu((v) => v + 1);
+    setAberta(true);
+    setQuedas((v) => v + 1);
     setAviso(n > 1 ? `${x.nome} em ${DOSE[n] ?? 'dose extra'}.` : `${x.nome} no burger.`);
   };
   const tirar = (i: number) => {
@@ -38,23 +70,24 @@ export function Montador({ inicial, nome }: { inicial: readonly IngredienteId[];
     setPecas(pecas.filter((_, k) => k !== i));
     setAviso(`${ingrediente(p.id).nome} saiu.`);
   };
+  const limpar = () => { setPecas([]); setPao(null); setAviso('Bancada limpa. Comece pelo pão.'); };
   const mudar = (id: string, d: number) => setQtd((q) => ({ ...q, [id]: Math.max(0, (q[id] ?? 0) + d) }));
 
   return (
     <main id="conteudo" className="grid grid-cols-2 bg-painel max-md:block">
       <section aria-label="Seu burger" className="sticky top-0 z-10 h-svh overflow-hidden bg-fundo max-md:h-[54svh]">
         <Faiscas calor={calor} />
-        <Bancada pecas={pecas} recheio={recheio} subiu={subiu} />
+        <Bancada pao={pao} pecas={pecas} aberta={aberta} quedas={quedas} />
         <div className="absolute inset-x-margem bottom-7 flex items-end justify-between gap-4 max-lg:flex-col max-lg:items-stretch max-lg:gap-3 max-md:bottom-2.5 max-md:gap-1">
           <div className="max-md:flex max-md:items-baseline max-md:justify-between">
             <p className="font-titulo text-[clamp(2.5rem,1.6rem+3vw,4.5rem)] leading-none font-black tabular-nums">{reais(total)}</p>
             <p className="mt-2 flex items-center gap-2 text-peq max-md:mt-0">
-              {fogo > 0 && <span className="flex gap-0.5">{Array.from({ length: fogo }, (_, i) => <Chama key={i} />)}</span>}{niveisFogo[fogo]}
+              {fogo > 0 && <span className="flex gap-0.5">{Array.from({ length: fogo }, (_, i) => <Chama key={i} />)}</span>}{pao ? niveisFogo[fogo] : 'Nada na bancada'}
             </p>
           </div>
           <div className="flex items-center justify-between gap-4">
-            <button type="button" className="min-h-11 text-peq underline underline-offset-4 disabled:text-suave disabled:no-underline" disabled={!pecas.length} onClick={() => tirar(pecas.length - 1)}>Desfazer</button>
-            <button type="button" className="min-h-11 text-peq underline underline-offset-4 disabled:text-suave disabled:no-underline" disabled={!pecas.length} onClick={() => { setPecas([]); setAviso('Só o pão na bancada. Comece pela proteína.'); }}>Recomeçar</button>
+            <button type="button" className="min-h-11 text-peq underline underline-offset-4 disabled:text-suave disabled:no-underline" disabled={!pao} onClick={() => (pecas.length ? tirar(pecas.length - 1) : limpar())}>Desfazer</button>
+            <button type="button" className="min-h-11 text-peq underline underline-offset-4 disabled:text-suave disabled:no-underline" disabled={!pao} onClick={limpar}>Recomeçar</button>
             <a className="botao min-h-12 bg-fogo px-6 text-escuro not-[[href]]:bg-painel2 not-[[href]]:text-suave hover:bg-[#ff8a42] not-[[href]]:hover:bg-painel2" href={link} aria-disabled={!link} target="_blank" rel="noopener">Pedir no WhatsApp</a>
           </div>
         </div>
@@ -63,16 +96,37 @@ export function Montador({ inicial, nome }: { inicial: readonly IngredienteId[];
       <div className="px-margem pt-28 pb-24 max-md:pt-10">
         <h1 className="text-h2">Monte o seu</h1>
         <p role="status" className="mt-4 min-h-[3em] max-w-lg">{aviso}</p>
-        {grupos.map((g) => (
-          <section key={g.id} aria-label={g.nome} className="mt-8">
-            <h2 className="text-h3">{g.nome}</h2>
-            <ul className="mt-3.5 grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-2">
-              {ingredienteIds.filter((id) => ingrediente(id).grupo === g.id).map((id) => (
-                <Ficha key={id} id={id} n={contar(id)} por={() => por(id)} tirar={() => tirar(recheio.lastIndexOf(id))} />
-              ))}
-            </ul>
-          </section>
-        ))}
+        <section aria-labelledby="t-paes" id="paes" className="mt-8 scroll-mt-28">
+          <h2 id="t-paes" className="text-h3">Pão</h2>
+          <ul className="mt-3.5 grid grid-cols-[repeat(auto-fill,minmax(106px,1fr))] gap-2">
+            {paoIds.map((id) => (
+              <li key={id} className={`rounded-[20px] transition-colors duration-200 ${id === pao ? 'foco-claro bg-fogo text-escuro' : 'bg-painel2 hover:bg-[#3a2920]'}`}>
+                <button type="button" aria-pressed={id === pao} onClick={() => escolher(id)} className="flex size-full flex-col rounded-[20px] p-3.5 text-left transition-transform duration-150 ease-saida active:scale-[.97]">
+                  <img src={`/img/icone-pao-${id}.webp`} alt="" width={200} height={120} className="mb-2.5 h-18 w-full object-contain" />
+                  <strong className="leading-tight font-semibold">{paes[id].nome}</strong>
+                  <span className="mt-0.5 text-peq">{reais(paes[id].preco)}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        {grupos.map((g) => {
+          const usados = recheio.filter((id) => ingrediente(id).grupo === g.id).length;
+          return (
+            <section key={g.id} aria-label={g.nome} className="mt-10">
+              <div className="flex items-baseline justify-between gap-4">
+                <h2 className="text-h3">{g.nome}</h2>
+                <p className="tabular-nums">{usados ? `${usados} de ${g.limite}` : `Até ${g.limite}`}</p>
+              </div>
+              <ul className={GRADE}>
+                {ingredienteIds.filter((id) => ingrediente(id).grupo === g.id).map((id) => (
+                  <Ficha key={id} id={id} n={contar(id)} parada={!pao || !!barreira(recheio, id)} por={() => por(id)} tirar={() => tirar(recheio.lastIndexOf(id))} />
+                ))}
+              </ul>
+            </section>
+          );
+        })}
 
         <section aria-labelledby="t-junto" className="mt-16">
           <h2 id="t-junto" className="text-h3">Para ir junto</h2>
@@ -100,74 +154,21 @@ export function Montador({ inicial, nome }: { inicial: readonly IngredienteId[];
   );
 }
 
-function Ficha({ id, n, por, tirar }: { id: IngredienteId; n: number; por: () => void; tirar: () => void }) {
+const GRADE = 'mt-3.5 grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-2';
+
+function Ficha({ id, n, parada, por, tirar }: { id: IngredienteId; n: number; parada: boolean; por: () => void; tirar: () => void }) {
   const x = ingrediente(id);
+  const max = maximoDe(id);
   return (
-    <li className={`relative rounded-[20px] transition-colors duration-200 ${n ? 'foco-claro bg-fogo text-escuro' : 'bg-painel2 hover:bg-[#3a2920]'}`}>
-      <button type="button" onClick={por} aria-label={`Pôr ${x.nome}, ${reais(x.preco)}${n ? `. No burger: ${n}` : ''}`} className="flex size-full flex-col rounded-[20px] p-3.5 text-left transition-transform duration-150 ease-saida active:scale-[.97]">
-        <img src={`/img/icone-${id}.webp`} alt="" width={200} height={100} loading="lazy" className="mb-2.5 h-21 w-full object-contain" />
+    <li className={`relative rounded-[20px] transition-colors duration-200 ${n ? 'foco-claro bg-fogo text-escuro' : parada ? 'bg-painel2' : 'bg-painel2 hover:bg-[#3a2920]'}`}>
+      <button type="button" onClick={por} aria-disabled={parada} aria-label={`Pôr ${x.nome}, ${reais(x.preco)}${n ? `. No burger: ${n} de ${max}` : ''}`} className="flex size-full flex-col rounded-[20px] p-3.5 text-left transition-transform duration-150 ease-saida active:scale-[.97] aria-disabled:cursor-not-allowed aria-disabled:active:scale-100">
+        <img src={`/img/icone-${id}.webp`} alt="" width={200} height={100} loading="lazy" className={`mt-4 mb-2 h-18 w-full object-contain transition-opacity duration-200 ${parada && !n ? 'opacity-35' : ''}`} />
         <strong className="leading-tight font-semibold">{x.nome}</strong>
         <span className="mt-0.5 text-peq">{reais(x.preco)}</span>
       </button>
-      {n > 1 && <span aria-hidden="true" className="absolute top-2.5 right-3.5 font-semibold">{n}x</span>}
+      {n > 0 && <span aria-hidden="true" className="absolute top-2.5 right-3.5 text-peq font-semibold tabular-nums">{n} de {max}</span>}
       {n > 0 && <button type="button" onClick={tirar} aria-label={`Tirar ${x.nome}`} className="absolute right-1 bottom-1 size-11 text-2xl leading-none">−</button>}
     </li>
-  );
-}
-
-function Bancada({ pecas, recheio, subiu }: { pecas: readonly Peca[]; recheio: readonly IngredienteId[]; subiu: number }) {
-  const area = useRef<HTMLDivElement>(null);
-  const [tampa, animar] = useAnimate<HTMLImageElement>();
-  const [caixa, setCaixa] = useState({ w: 0, h: 0 });
-  const reduz = useReducedMotion();
-  const { camadas, altura } = useMemo(() => empilhar(recheio), [recheio]);
-
-  useEffect(() => {
-    const el = area.current;
-    if (!el) return;
-    const ro = new ResizeObserver(() => setCaixa({ w: el.clientWidth, h: el.clientHeight }));
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-
-  const U = Math.min(caixa.w * 0.68, 520);
-  // a tampa se abre para a camada entrar
-  useEffect(() => {
-    if (!subiu || reduz) return;
-    const c = animar(tampa.current, { transform: ['translateY(0px) rotate(0deg)', `translateY(${-U * 0.32}px) rotate(5deg)`, 'translateY(0px) rotate(0deg)'] }, { duration: 0.48, times: [0, 0.4, 1], ease: [0.77, 0, 0.175, 1] });
-    return () => { c.complete(); };
-  }, [subiu]); // eslint-disable-line
-
-  const chaves = ['base', ...pecas.map((p) => p.chave), 'topo'];
-  const escala = U ? Math.min(1, caixa.h / (altura * U)) : 1;
-  const nomes = recheio.map((id) => ingrediente(id).nome.toLowerCase()).join(', ');
-
-  return (
-    <div ref={area} role="img" aria-label={nomes ? `Seu burger, de baixo para cima: ${nomes}` : 'Só o pão, por enquanto'} className="absolute inset-x-0 top-24 bottom-40 max-lg:bottom-48 max-md:top-20 max-md:bottom-30">
-      {U > 0 && (
-        <motion.div className="absolute bottom-0 left-1/2 origin-bottom" initial={false} animate={{ transform: `scale(${escala})` }} transition={{ duration: 0.42, ease: [0.23, 1, 0.32, 1] }}>
-          <AnimatePresence initial={false}>
-            {camadas.map((c, i) => {
-              const x = (c.x - c.largura / 2) * U;
-              const em = (y: number, giro = 0) => `translate(${x.toFixed(1)}px, ${(-y * U).toFixed(1)}px) rotate(${giro}deg)`;
-              return (
-                <motion.div
-                  key={chaves[i]}
-                  className="absolute bottom-0 left-0"
-                  style={{ width: c.largura * U, height: c.altura * U, zIndex: i }}
-                  initial={{ opacity: 0, transform: em(c.base + 0.9, i % 2 ? -8 : 8) }}
-                  animate={{ opacity: 1, transform: em(c.base) }}
-                  exit={{ opacity: 0, transform: em(c.base + 0.25), transition: { duration: 0.2 } }}
-                  transition={{ duration: 0.42, ease: [0.23, 1, 0.32, 1] }}
-                >
-                  <img ref={c.id === 'pao-topo' ? tampa : undefined} src={`/img/${c.id}.webp`} alt="" draggable={false} className={`size-full max-w-none select-none ${c.espelho ? '-scale-x-100' : ''}`} />
-                </motion.div>
-              );
-            })}
-          </AnimatePresence>
-        </motion.div>
-      )}
-    </div>
   );
 }
 

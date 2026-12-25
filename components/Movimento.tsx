@@ -13,7 +13,7 @@ export function Movimento({ children }: { children: ReactNode }) {
 export function Entra({ children, atraso = 0, className }: { children: ReactNode; atraso?: number; className?: string }) {
   return (
     <motion.div
-      className={className}
+      className={`entra ${className ?? ''}`}
       initial={{ opacity: 0, transform: 'translateY(28px)' }}
       whileInView={{ opacity: 1, transform: 'translateY(0px)' }}
       viewport={{ once: true, margin: '0px 0px -10% 0px' }}

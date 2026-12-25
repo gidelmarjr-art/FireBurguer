@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   description:
     'Hamburgueria com carne na chapa em fogo alto. Conheça os favoritos da casa ou monte o seu burger camada por camada e peça pelo WhatsApp.',
   openGraph: { type: 'website', locale: 'pt_BR', siteName: 'FireBurguer', images: [{ url: '/img/compartilhar.jpg', width: 1200, height: 630 }] },
-  icons: { icon: '/img/icone-pao-topo.webp' },
+  icons: { icon: '/img/icone-pao-brioche.webp' },
 };
 export const viewport: Viewport = { themeColor: '#0E0A08' };
 

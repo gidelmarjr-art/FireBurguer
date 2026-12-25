@@ -1,4 +1,4 @@
-import { contato, extras, horarios, ingrediente, type IngredienteId } from './dados';
+import { contato, extras, horarios, ingrediente, paes, type Burger, type IngredienteId, type PaoId } from './dados';
 import { precoDe, reais } from './pilha';
 
 export const linkWhatsApp = (mensagem: string) =>
@@ -12,16 +12,21 @@ export const linkTelefone = `tel:${contato.telefone.replace(/\D/g, '')}`;
 
 export type Quantidades = Readonly<Record<string, number>>;
 
-export function resumoPedido(recheio: readonly IngredienteId[], qtd: Quantidades) {
+export const linkFavorito = (b: Burger) =>
+  linkWhatsApp(`Oi, FireBurguer! Quero pedir:\n1 ${b.nome}\nTotal: ${reais(precoDe(b.recheio))}`);
+
+export function resumoPedido(pao: PaoId | null, recheio: readonly IngredienteId[], qtd: Quantidades) {
   const juntos = extras.filter((x) => qtd[x.id]);
-  const total = (recheio.length ? precoDe(recheio) : 0) + juntos.reduce((t, x) => t + x.preco * (qtd[x.id] ?? 0), 0);
+  const total = (pao ? precoDe(recheio, pao) : 0) + juntos.reduce((t, x) => t + x.preco * (qtd[x.id] ?? 0), 0);
   const linhas = ['Oi, FireBurguer! Quero pedir:'];
-  if (recheio.length) {
-    linhas.push(`1 burger (de baixo para cima): ${recheio.map((id) => ingrediente(id).nome.toLowerCase()).join(', ')}`);
+  if (pao) {
+    linhas.push(`1 burger no pão ${paes[pao].nome.replace('Pão ', '').toLowerCase()} (de baixo para cima): ${recheio.map((id) => ingrediente(id).nome.toLowerCase()).join(', ')}`);
   }
   juntos.forEach((x) => linhas.push(`${qtd[x.id]} ${x.nome.toLowerCase()}`));
   linhas.push(`Total: ${reais(total)}`);
-  return { total, link: total ? linkWhatsApp(linhas.join('\n')) : undefined };
+  // pão sem recheio ainda não é um burger
+  const pronto = pao ? recheio.length > 0 : juntos.length > 0;
+  return { total, link: pronto ? linkWhatsApp(linhas.join('\n')) : undefined };
 }
 
 const DIAS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'] as const;

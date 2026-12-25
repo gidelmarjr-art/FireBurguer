@@ -3,6 +3,7 @@ import { AnimatePresence, animate, motion, useInView, useMotionValue, useReduced
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { burgers, type Burger } from '@/lib/dados';
+import { linkFavorito } from '@/lib/loja';
 import { precoDe, reais } from '@/lib/pilha';
 import { Pilha } from './Pilha';
 
@@ -48,7 +49,7 @@ export function Favoritos() {
     <section
       id="favoritos"
       aria-labelledby="t-favoritos"
-      className={`relative flex min-h-[max(100svh,640px)] scroll-mt-0 flex-col overflow-hidden pt-24 transition-colors duration-400 ${escuro ? 'foco-escuro text-escuro' : 'foco-claro text-tinta'}`}
+      className={`relative flex min-h-[max(100svh,640px)] -scroll-mt-18 flex-col overflow-hidden pt-24 transition-colors duration-400 ${escuro ? 'foco-escuro text-escuro' : 'foco-claro text-tinta'}`}
       style={{ backgroundColor: atual.fundo }}
     >
       <h2 id="t-favoritos" className="relative z-20 px-margem text-center text-[clamp(2rem,1.5rem+2vw,3.5rem)]">Os favoritos da casa</h2>
@@ -79,14 +80,15 @@ export function Favoritos() {
             <h3>{atual.nome}, {reais(precoDe(atual.recheio))}</h3>
             <p className="mx-auto mt-2 min-h-[3em] max-w-88 text-balance md:min-h-0">{atual.frase}</p>
           </motion.div>
-          <Link href={`/monte/${atual.id}`} aria-label={`Monte o seu a partir do ${atual.nome}`} className={`botao mt-5 ${escuro ? 'bg-escuro text-tinta' : 'bg-tinta text-escuro'}`}>
+          <Link href="/monte" className={`botao mt-5 ${escuro ? 'bg-escuro text-tinta' : 'bg-tinta text-escuro'}`}>
             Monte o seu
           </Link>
+          <a href={linkFavorito(atual)} target="_blank" rel="noopener" className="mx-auto mt-1 flex min-h-11 w-fit items-center font-semibold underline underline-offset-4">Pedir o {atual.nome}</a>
         </div>
         <Seta lado="próximo" aoClicar={() => ir(alvo + 1)} />
       </div>
 
-      <div className={`relative z-20 mx-margem mt-7 mb-7 h-1.5 overflow-hidden rounded-full ${escuro ? 'bg-escuro/20' : 'bg-tinta/25'}`} aria-hidden="true">
+      <div className={`relative z-20 mx-margem mt-3 mb-7 h-1.5 overflow-hidden rounded-full ${escuro ? 'bg-escuro/20' : 'bg-tinta/25'}`} aria-hidden="true">
         <div className="h-full rounded-full bg-current transition-transform duration-500 ease-saida" style={{ width: `${100 / N}%`, transform: `translateX(${indice * 100}%)` }} />
       </div>
     </section>

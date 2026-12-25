@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { burgers, contato } from '@/lib/dados';
-import { linkInstagram, linkMapa, linkTelefone, linkWhatsApp } from '@/lib/loja';
+import { linkFavorito, linkInstagram, linkMapa, linkTelefone, linkWhatsApp } from '@/lib/loja';
 import { Horarios } from './Situacao';
 
 const LINK = 'inline-block py-1.5 underline-offset-4 hover:underline';
@@ -18,7 +18,7 @@ export function Rodape() {
           <Link className={LINK} href="/#duvidas">Dúvidas</Link>
         </Coluna>
         <Coluna titulo="Burgers">
-          {burgers.map((b) => <Link key={b.id} className={LINK} href={`/monte/${b.id}`}>{b.nome}</Link>)}
+          {burgers.map((b) => <a key={b.id} className={LINK} href={linkFavorito(b)} target="_blank" rel="noopener" aria-label={`Pedir ${b.nome} no WhatsApp`}>{b.nome}</a>)}
         </Coluna>
         <Coluna titulo="Contato">
           <a className={LINK} href={linkWhatsApp('Oi, FireBurguer!')} target="_blank" rel="noopener">WhatsApp</a>
